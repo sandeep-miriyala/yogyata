@@ -3,7 +3,7 @@
  *
  * The data layer for the modern port of the legacy Yogyata app
  * (an application + file-upload system for people applying for reviewer
- * roles: MD Surveyor, Physician Surveyor, Committee Reviewer, etc.).
+ * roles).
  *
  * Dev/demo storage: Node's built-in `node:sqlite` (zero native deps to
  * install -- no download, no build step). Every query lives in this one
@@ -90,17 +90,11 @@ db.exec(`
 `);
 
 // --- Seed reference data (idempotent) -------------------------------------
-// Taken verbatim from the legacy repo's SQL seed script.
+// Simplified down to 3 applicant-facing roles (the legacy repo's seed script
+// had 7, including an "Admin" entry that was never actually used for access
+// control here -- just reference data an applicant could confusingly pick).
 
-const ROLE_NAMES = [
-  "Admin",
-  "MdSur",
-  "PhysSur",
-  "CommitterReveiewer",
-  "Committe Chair",
-  "Trainee MD",
-  "Trainee Phy",
-];
+const ROLE_NAMES = ["Reviewer", "Committee Chair", "Trainee"];
 
 const STATUS_NAMES = [
   "Application Submited",
