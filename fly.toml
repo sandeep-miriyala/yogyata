@@ -1,0 +1,30 @@
+# Fly.io app config. Run `fly launch --no-deploy --copy-config` once, locally,
+# before the first deploy -- it needs your Fly account to actually create the
+# app and volume (see README.md "Deploying to Fly.io" for the exact commands).
+
+app = "yogyata"
+primary_region = "bom"  # Mumbai -- closest Fly region to India as of writing
+
+[build]
+
+[env]
+  PORT = "3000"
+  SQLITE_PATH = "/app/data/yogyata.db"
+
+# Persistent disk -- this is what makes the SQLite file survive deploys and
+# restarts, unlike Vercel/Render/Netlify's ephemeral filesystem.
+[[mounts]]
+  source = "yogyata_data"
+  destination = "/app/data"
+
+[http_service]
+  internal_port = 3000
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+
+[[vm]]
+  memory = "256mb"
+  cpu_kind = "shared"
+  cpus = 1

@@ -79,27 +79,58 @@ the roles/statuses/countries above. Delete it to start fresh.
 
 ## Deploying
 
-This app deploys to **Vercel** like the rest of this portfolio's projects,
-with two changes needed for a real (not sandbox-demo) deployment:
+Two things are deployed, on purpose, to two different places — GitHub
+Pages cannot run a server at all (no API routes, no database), so the
+actual working app has to live somewhere that can.
 
-1. **Swap SQLite for a hosted database.** Vercel's serverless functions
-   have an ephemeral filesystem — a local SQLite file won't persist
-   between requests in production. Replace `lib/db.ts`'s `node:sqlite`
-   calls with a Postgres client (`@vercel/postgres` + **Vercel Postgres**,
-   or `pg`/`postgres` + **Neon**/**Supabase**) using the same table shapes
-   defined in `lib/db.ts`'s `CREATE TABLE` statements — they're already
-   close to ANSI SQL (the only SQLite-specific bits are
-   `AUTOINCREMENT`/`datetime('now')`, which map directly to Postgres
-   `SERIAL`/`GENERATED ALWAYS AS IDENTITY` and `now()`).
-2. **Consider moving uploaded files out of the database row** (`data BLOB`
-   in `uploaded_files`) and into **Vercel Blob** storage once file sizes or
-   volume grow — the current approach (bytes in a DB column) is a direct,
-   working equivalent of the legacy app's own `filecc` binary column, and
-   is fine to ship as-is; Blob storage is the natural next step, not a
-   blocker.
+### The real app → Fly.io, via GitHub Actions
 
-Then: `vercel deploy`, with `DATABASE_URL` (or your chosen client's env
-vars) set in the Vercel project's environment variables.
+`Dockerfile` + `fly.toml` + `.github/workflows/fly-deploy.yml` deploy the
+full app (registration, uploads, feedback, admin) on every push to the
+`yogyata-modern` branch. Fly's free tier includes a **persistent volume**,
+so the SQLite file in `lib/db.ts` keeps working as-is — no database swap
+needed, unlike Vercel/Render/Netlify, whose serverless functions have an
+ephemeral filesystem that would silently drop the file between requests.
+
+I built and ran the standalone production server in this exact runtime
+layout (verified `output: "standalone"` in `next.config.ts` actually
+produces a working `server.js`, and smoke-tested the full
+register → upload → list → admin flow against it) — the one part I
+could *not* verify here is the container build itself: this sandbox's
+network allowlist blocks pulling `node:22-slim` from Docker Hub, so the
+`Dockerfile` itself is untested end-to-end. If `docker build .` fails on
+your machine, it's most likely a base-image tag issue, not the
+application code — that part is proven working.
+
+One-time setup (needs your own Fly.io account — I have no credentials for
+it):
+
+```bash
+# Install flyctl, then:
+fly auth login
+fly launch --no-deploy --copy-config --name yogyata   # creates the app, uses fly.toml as-is
+fly volumes create yogyata_data --size 1 --region bom  # the persistent disk fly.toml mounts
+
+# Create a deploy token and add it as a GitHub Actions secret:
+fly tokens create deploy
+# Repo -> Settings -> Secrets and variables -> Actions -> New repository secret
+# Name: FLY_API_TOKEN, Value: <the token just printed>
+```
+
+After that, every push to `yogyata-modern` deploys automatically. Manual
+deploy: `fly deploy`.
+
+### A static landing page → GitHub Pages, via GitHub Actions
+
+`pages/index.html` + `.github/workflows/pages-deploy.yml` publish a plain
+static page — no registration logic, just an explanation and a link to
+the real app on Fly.io — to `https://sandeep-miriyala.github.io/yogyata/`
+(GitHub always derives the Pages URL from the exact repository name;
+rename the repo if you want a different path in that URL).
+
+One-time setup: repo **Settings → Pages → Build and deployment → Source:
+"GitHub Actions"**. After that, every push to `yogyata-modern` that
+touches `pages/` redeploys it.
 
 ## Known limitations (be upfront about these before real use)
 

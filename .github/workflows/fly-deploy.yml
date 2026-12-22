@@ -1,0 +1,20 @@
+name: Deploy to Fly.io
+
+# Runs on every push to yogyata-modern -- builds the Dockerfile and deploys
+# it to the Fly app named in fly.toml. Requires the FLY_API_TOKEN secret
+# (see README.md "Deploying to Fly.io" for how to create and add it).
+on:
+  push:
+    branches: [yogyata-modern]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    concurrency: deploy-group # only one deploy at a time
+    steps:
+      - uses: actions/checkout@v4
+      - uses: superfly/flyctl-actions/setup-flyctl@master
+      - run: flyctl deploy --remote-only
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
