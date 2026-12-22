@@ -33,6 +33,15 @@ const globalForDb = globalThis as unknown as { __yogyataDb?: DatabaseSync };
 export const db = globalForDb.__yogyataDb ?? new DatabaseSync(DB_PATH);
 globalForDb.__yogyataDb = db;
 
+// Next.js's build-time "Collecting page data" step imports every route
+// module in several parallel worker processes, each of which opens its own
+// connection to this same file and tries to run the schema migration below
+// at the same time. Without this, SQLite throws "database is locked"
+// instead of waiting -- WAL mode + a busy timeout make the losing
+// connection(s) wait their turn instead of failing immediately.
+db.exec("PRAGMA busy_timeout = 5000;");
+db.exec("PRAGMA journal_mode = WAL;");
+
 db.exec(`
   PRAGMA foreign_keys = ON;
 
@@ -90,11 +99,10 @@ db.exec(`
 `);
 
 // --- Seed reference data (idempotent) -------------------------------------
-// Simplified down to 3 applicant-facing roles (the legacy repo's seed script
-// had 7, including an "Admin" entry that was never actually used for access
-// control here -- just reference data an applicant could confusingly pick).
+// 3 applicant-facing roles (the legacy repo's seed script had 7, none of
+// which map to real access-control roles in this port).
 
-const ROLE_NAMES = ["Reviewer", "Committee Chair", "Trainee"];
+const ROLE_NAMES = ["Employee", "Supplier", "Admin"];
 
 const STATUS_NAMES = [
   "Application Submited",

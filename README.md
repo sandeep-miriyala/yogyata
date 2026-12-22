@@ -1,9 +1,8 @@
 # Yogyata — modern port
 
 A modern port of the legacy `sandeep-miriyala/yogyata` repo: an ASP.NET
-WebForms + Entity Framework + SQL Server app for people applying
-for reviewer roles, with document uploads attached to each
-application, plus a separate feedback form.
+WebForms + Entity Framework + SQL Server application form, with document
+uploads attached to each application, plus a separate feedback form.
 
 **Stack:** Next.js 16 (App Router, TypeScript) + Tailwind, a small hand-written
 data layer (no ORM — see "Why no Prisma" below), bcrypt password hashing.

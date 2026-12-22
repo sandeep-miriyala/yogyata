@@ -4,7 +4,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Yogyata",
-  description: "Apply for a reviewer role — modern port of the legacy Yogyata application",
+  description: "Submit your application — modern port of the legacy Yogyata application",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
